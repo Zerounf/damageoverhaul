@@ -173,7 +173,6 @@ tasks.named('processResources', ProcessResources).configure {
             mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
             mod_authors: mod_authors, mod_description: mod_description,
     ]
-    filteringCharset = 'UTF-8'   // 以 UTF-8 读取资源，避免中文描述乱码
     inputs.properties replaceProperties
 
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
@@ -188,7 +187,7 @@ tasks.named('jar', Jar).configure {
                 'Specification-Title'     : mod_id,
                 'Specification-Vendor'    : mod_authors,
                 'Specification-Version'   : '1', // We are version 1 of ourselves
-                'Implementation-Title'    : mod_id,
+                'Implementation-Title'    : project.name,
                 'Implementation-Version'  : project.jar.archiveVersion,
                 'Implementation-Vendor'   : mod_authors,
                 'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ"),
@@ -196,8 +195,6 @@ tasks.named('jar', Jar).configure {
                 'MixinConfigs'            : 'mixins.' + mod_id + '.json',
         ])
     }
-
-    from('LICENSE.txt')
 
     // This is the preferred method to reobfuscate your jar file
     finalizedBy 'reobfJar'

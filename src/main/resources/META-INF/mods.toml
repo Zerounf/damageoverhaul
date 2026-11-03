@@ -1,32 +1,80 @@
-modLoader="javafml"
-loaderVersion="${loader_version_range}"
+# This is an example mods.toml file. It contains the data relating to the loading mods.
+# There are several mandatory fields (#mandatory), and many more that are optional (#optional).
+# The overall format is standard TOML format, v0.5.0.
+# Note that there are a couple of TOML lists in this file.
+# Find more information on toml format here:  https://github.com/toml-lang/toml
+# The name of the mod loader type to load - for regular FML @Mod mods it should be javafml
+modLoader="javafml" #mandatory
+# A version range to match for said mod loader - for regular FML @Mod it will be the forge version
+loaderVersion="${loader_version_range}" #mandatory This is typically bumped every Minecraft version by Forge. See our download page for lists of versions.
+# The license for you mod. This is mandatory metadata and allows for easier comprehension of your redistributive properties.
+# Review your options at https://choosealicense.com/. All rights reserved is the default copyright stance, and is thus the default here.
 license="${mod_license}"
-
-[[mods]]
-modId="${mod_id}"
-version="${mod_version}"
-displayName="${mod_name}"
+# A URL to refer people to when problems occur with this mod
+#issueTrackerURL="https://change.me.to.your.issue.tracker.example.invalid/" #optional
+# A list of mods - how many allowed here is determined by the individual mod loader
+[[mods]] #mandatory
+# The modid of the mod
+modId="${mod_id}" #mandatory
+# The version number of the mod
+version="${mod_version}" #mandatory
+# A display name for the mod
+displayName="${mod_name}" #mandatory
+# Mixin 配置文件（与 jar 根目录的 mixins.<modId>.json 对应，同时在 jar MANIFEST.MF 的 MixinConfigs 属性中也声明）
 mixins="mixins.${mod_id}.json"
-authors="${mod_authors}"
-description="Damage Overhaul\uFF08\u4F24\u5BB3\u6539\u9769\uFF09\u628A\u539F\u7248\u5355\u4E00\u4F24\u5BB3\u503C\u62C6\u6210 8 \u79CD\u7C7B\u578B\u7684\u5206\u5E03\uFF1A\u65A9\u51FB\u3001\u523A\u51FB\u3001\u949D\u51FB\u3001\u706B\u7130\u3001\u96F7\u7535\u3001\u9B54\u6CD5\u3001\u795E\u5723\u3001\u6697\u9ED1\u3002\u547D\u4E2D\u540E\u5148\u6309\u6B66\u5668\u4E0E\u653B\u51FB\u7C7B\u578B\u7684\u5206\u5E03\u8868\u62C6\u5206\uFF0C\u518D\u9010\u7C7B\u53E0\u52A0\u751F\u7269\u6297\u6027\u3001\u62A4\u7532\u3001\u9644\u9B54\u3001\u9970\u54C1\u3001\u6B66\u5668\u8865\u6B63\u4E0E\u97E7\u6027\u524A\u97E7\uFF0C\u6700\u7EC8\u5408\u5E76\u4E3A\u5B9E\u9645\u4F24\u5BB3\uFF1B\u53E6\u542B\u5F39\u9053\u4F24\u5BB3\u3001\u683C\u6321\u7834\u9632\u3001\u51FB\u9000\u4E0E\u786C\u76F4\u3001\u6CD5\u5668\u9970\u54C1\u7CFB\u7EDF\u3002\u5168\u90E8\u6570\u503C\u5728 config/damageoverhaul \u4E0B\u7684 JSON \u4E2D\u914D\u7F6E\u3002"
+# A URL to query for updates for this mod. See the JSON update specification https://docs.minecraftforge.net/en/latest/misc/updatechecker/
+#updateJSONURL="https://change.me.example.invalid/updates.json" #optional
+# A URL for the "homepage" for this mod, displayed in the mod UI
+#displayURL="https://change.me.to.your.mods.homepage.example.invalid/" #optional
+# A file name (in the root of the mod JAR) containing a logo for display
+#logoFile="examplemod.png" #optional
+# A text field displayed in the mod UI
+#credits="" #optional
+# A text field displayed in the mod UI
+authors="${mod_authors}" #optional
+# Display Test controls the display for your mod in the server connection screen
+# MATCH_VERSION means that your mod will cause a red X if the versions on client and server differ. This is the default behaviour and should be what you choose if you have server and client elements to your mod.
+# IGNORE_SERVER_VERSION means that your mod will not cause a red X if it's present on the server but not on the client. This is what you should use if you're a server only mod.
+# IGNORE_ALL_VERSION means that your mod will not cause a red X if it's present on the client or the server. This is a special case and should only be used if your mod has no server component.
+# NONE means that no display test is set on your mod. You need to do this yourself, see IExtensionPoint.DisplayTest for more information. You can define any scheme you wish with this value.
+# IMPORTANT NOTE: this is NOT an instruction as to which environments (CLIENT or DEDICATED SERVER) your mod loads on. Your mod should load (and maybe do nothing!) whereever it finds itself.
+#displayTest="MATCH_VERSION" # MATCH_VERSION is the default if nothing is specified (#optional)
 
-[[dependencies.${mod_id}]]
-    modId="forge"
-    mandatory=true
-    versionRange="${forge_version_range}"
+# The description text for the mod (multi line!) (#mandatory)
+description='''${mod_description}'''
+# A dependency - use the . to indicate dependency for a specific modid. Dependencies are optional.
+[[dependencies.${mod_id}]] #optional
+    # the modid of the dependency
+    modId="forge" #mandatory
+    # Does this dependency have to exist - if not, ordering below must be specified
+    mandatory=true #mandatory
+    # The version range of the dependency
+    versionRange="${forge_version_range}" #mandatory
+    # An ordering relationship for the dependency - BEFORE or AFTER required if the dependency is not mandatory
+    # BEFORE - This mod is loaded BEFORE the dependency
+    # AFTER - This mod is loaded AFTER the dependency
     ordering="NONE"
+    # Side this dependency is applied on - BOTH, CLIENT, or SERVER
     side="BOTH"
-
+# Here's another dependency
 [[dependencies.${mod_id}]]
     modId="minecraft"
     mandatory=true
+    # This version range declares a minimum of the current minecraft version up to but not including the next major version
     versionRange="${minecraft_version_range}"
     ordering="NONE"
     side="BOTH"
 
+# Curios API：饰品系统硬依赖（运行时必须安装）
 [[dependencies.${mod_id}]]
     modId="curios"
     mandatory=true
     versionRange="[1.0.0,)"
     ordering="AFTER"
     side="BOTH"
+
+# Features are specific properties of the game environment, that you may want to declare you require. This example declares
+# that your mod requires GL version 3.2 or higher. Other features will be added. They are side aware so declaring this won't
+# stop your mod loading on the server for example.
+#[features.${mod_id}]
+#openGLVersion="[3.2,)"
