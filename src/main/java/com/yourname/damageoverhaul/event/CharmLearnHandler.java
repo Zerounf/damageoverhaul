@@ -7,7 +7,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -22,18 +21,15 @@ import java.util.List;
  *
  * 启动时 ConfigLoader.scanRegistryForCuriosItems 已按 curios:* 标签全量收录注册表饰品；
  * 但个别模组在运行时才通过内存数据包动态生成标签，或玩家通过特殊方式获得了不带标签却可装备的物品，
- * 启动扫描可能漏收。本处理器在玩家登录与周期性 tick 中遍历其 Curios 槽位，
+ * 启动扫描可能漏收。本处理器在玩家登录时遍历其 Curios 槽位，
  * 发现未收录的第三方饰品即批量学习（全0行写入 external_charms.json）。
  *
- * 频率：每 {@link #SCAN_INTERVAL_TICKS} tick 扫描一次在线玩家（默认 200t = 10 秒），
- *       仅遍历少量 Curios 槽位，开销可忽略；新物品通常一次批量 backup+保存。
+ * 频率：仅在玩家登录时扫描一次。周期扫描已停用（原实现每 200t ≈ 10 秒，
+ *       旧版本为 100t = 5 秒）；动态标签饰品若在登录后才出现，重连一次即可收录。
  * 仅服务端执行；自家 DynamicCharmItem 与 damageoverhaul 命名空间物品跳过（由 charms.json 管理）。
  */
 @Mod.EventBusSubscriber(modid = DamageOverhaulMod.MOD_ID, bus = Mod.EventBusSubscriber.Bus.FORGE)
 public class CharmLearnHandler {
-
-    /** 扫描间隔（tick），200t ≈ 10 秒 */
-    private static final int SCAN_INTERVAL_TICKS = 200;
 
     @SubscribeEvent
     public static void onPlayerLoggedIn(PlayerEvent.PlayerLoggedInEvent event) {
@@ -43,13 +39,15 @@ public class CharmLearnHandler {
         }
     }
 
-    @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END) return;
-        if (event.player.level().isClientSide) return;
-        if (event.player.tickCount % SCAN_INTERVAL_TICKS != 0) return;
-        scanEquippedCharms(event.player);
-    }
+    // 已停用：周期性 Curios 扫描（旧版 100t = 5 秒，后来 200t = 10 秒）。
+    // 登录扫描 + 启动注册表扫描已覆盖绝大多数场景；如需恢复，取消注释并加回 TickEvent import。
+    // @SubscribeEvent
+    // public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+    //     if (event.phase != TickEvent.Phase.END) return;
+    //     if (event.player.level().isClientSide) return;
+    //     if (event.player.tickCount % SCAN_INTERVAL_TICKS != 0) return;
+    //     scanEquippedCharms(event.player);
+    // }
 
     /** 遍历玩家当前 Curios 槽位中装备的物品，把未收录的第三方物品批量交给 ConfigLoader 学习 */
     private static void scanEquippedCharms(Player player) {
