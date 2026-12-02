@@ -1,0 +1,15 @@
+{
+  "name": "枪械模组兼容",
+  "icon": "minecraft:crossbow",
+  "category": "damageoverhaul:systems",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "焦火枪械（Scorched Guns）、TACZ 等$(o)枪械类模组$()的伤害由射弹实体结算，与原版武器体系不同。$(br2)本模组现在优先按$(bold)弹药$()结算：从子弹解析弹药 ID（TACZ 的 AmmoId / 焦土的弹药物品），查 ammo_distributions.json——详见$(l:damageoverhaul:systems/ammo_distribution)弹药伤害分布$()。$(br2)解析不到弹药时才回退：射弹分布 → 武器分布（射手手中的枪）。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(2)自动学习$()$(br)ammo_distributions.json 的 $(bold)auto_learn_ammo$()（默认 true）：首次遇到未知弹药自动写入 fallback 的副本（默认穿刺 100%），之后可改。$(br2)$(2)双伤害源去重$()$(br)TACZ 的穿透/非穿透两段伤害、霰弹的多颗弹丸，只会按\"同一颗子弹对同一目标\"结算一次冲击/经验，避免一枪多次削韧。$(br2)$(2)tooltip$()$(br)弹药物品显示弹药分布；枪械没有攻击力属性时仍解析枪械模组自己的伤害数字作为基数。"
+    }
+  ]
+}

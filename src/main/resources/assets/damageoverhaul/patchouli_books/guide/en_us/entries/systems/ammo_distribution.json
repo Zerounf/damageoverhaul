@@ -1,0 +1,19 @@
+{
+  "name": "Ammo Damage Distribution",
+  "icon": "minecraft:arrow",
+  "category": "damageoverhaul:systems",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l:damageoverhaul:config/config_overview)ammo_distributions.json$() binds damage distributions to $(bold)ammo$(), not to weapons or projectile entities.$(br2)It has the $(o)highest priority$() for gun mods: whenever a bullet resolves an ammo ID, this table is used instead of weapon/projectile distributions.$(br2)Keys:$(br)· TACZ - the NBT AmmoId, e.g. $(6)tacz:762x39$()$(br)· Scorched Guns - the ammo item ID, e.g. $(6)scguns:standard_copper_round$()"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(2)Resolution order$()$(br)1. Ammo distribution (this file)$(br)2. Projectile distribution (ranged_config)$(br)3. Weapon distribution (weapon_distributions)$(br)4. Damage type mappings (damage_type_mappings)$(br2)$(2)Fallback$()$(br)Unconfigured ammo uses $(bold)fallback$() (Piercing 100% by default). With $(bold)auto_learn_ammo$() (default true), the first unknown ammo is written as a copy of fallback and saved; edit it afterwards."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(2)Why ammo?$()$(br)· Every TACZ gun shares $(6)tacz:modern_kinetic_gun$(); the gun type lives in NBT GunId, so item-based configs cannot tell guns apart.$(br)· Each Scorched Guns gun accepts exactly one ammo, so ammo-based configs mean caliber/ammo-type configs shared by all guns of that ammo.$(br2)$(2)Example$()$(br)$(n){ \"ammo\": { \"tacz:762x39\": { \"piercing\": 0.8, \"blunt\": 0.2 }, \"scguns:buckshot\": { \"piercing\": 0.4, \"blunt\": 0.6 } } }$()$(br2)Run $(6)/damageoverhaul reload$() after editing; tooltips show ammo distributions."
+    }
+  ]
+}
