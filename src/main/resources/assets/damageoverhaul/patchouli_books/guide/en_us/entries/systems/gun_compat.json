@@ -5,11 +5,11 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "Gun mods (Scorched Guns, TACZ, ...) store damage in gun JSONs and resolve it via projectile entities. This mod generically hooks them: when a projectile resolves no distribution, the $(o)shooter's held gun$() is looked up in weapon_distributions.json.$(br2)No mod-specific code - any \"gun JSON + projectile\" mod works."
+      "text": "Gun mods (Scorched Guns, TACZ, ...) resolve damage through projectile entities, unlike vanilla weapons.$(br2)This mod now resolves $(bold)ammo$() first: it reads the ammo ID from the bullet (TACZ AmmoId / Scorched Guns ammo item) and looks it up in ammo_distributions.json - see $(l:damageoverhaul:systems/ammo_distribution)Ammo Damage Distribution$().$(br2)Only when no ammo ID is available does it fall back to projectile distribution, then weapon distribution."
     },
     {
       "type": "patchouli:text",
-      "text": "$(2)Auto-learning$()$(br)With $(bold)auto_learn_ranged_weapons$() (default true), a gun's entry is auto-created (Piercing 100%) the first time it deals damage - then edit it freely.$(br2)Tooltips parse the damage number the gun mod itself displays; percentages only if parsing fails. $(o)Ammo needs no configuration.$()"
+      "text": "$(2)Auto-learning$()$(br)With $(bold)auto_learn_ammo$() (default true) in ammo_distributions.json, the first unknown ammo is written as a copy of fallback (Piercing 100%) and saved; edit it afterwards.$(br2)$(2)Dual-source de-duplication$()$(br)TACZ's armor-piercing/normal damage and shotgun pellets resolve impact/XP only once per (bullet, target), so one shot cannot drain toughness repeatedly.$(br2)$(2)Tooltips$()$(br)Ammo items show their ammo distribution; guns without an attack attribute still parse the gun mod's own damage number as the base."
     }
   ]
 }

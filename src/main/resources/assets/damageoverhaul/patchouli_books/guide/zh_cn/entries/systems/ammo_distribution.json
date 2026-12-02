@@ -1,0 +1,19 @@
+{
+  "name": "弹药伤害分布",
+  "icon": "minecraft:arrow",
+  "category": "damageoverhaul:systems",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l:damageoverhaul:config/config_overview)ammo_distributions.json$() 把伤害分布绑定在$(bold)弹药$()上，而不是武器或射弹实体。$(br2)这是枪械模组的$(o)最高优先级$()：只要能从子弹解析出弹药 ID，就按本表结算，不再走武器分布/射弹分布。$(br2)键的写法：$(br)· TACZ — NBT 里的 AmmoId，如 $(6)tacz:762x39$()$(br)· 焦土（Scorched Guns）— 弹药物品 ID，如 $(6)scguns:standard_copper_round$()"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(2)结算优先级$()$(br)1. 弹药分布（本文件）$(br)2. 射弹分布（ranged_config）$(br)3. 武器分布（weapon_distributions）$(br)4. 伤害类型映射（damage_type_mappings）$(br2)$(2)fallback$()$(br)未配置的弹药使用 $(bold)fallback$()（默认穿刺 100%）。$(bold)auto_learn_ammo$()（默认 true）会在首次遇到未知弹药时自动写入 fallback 的副本并保存，之后可手动改。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(2)为什么按弹药$()$(br)· TACZ 所有枪共用 $(6)tacz:modern_kinetic_gun$() 物品，枪型在 NBT GunId 里；按物品配分布无法区分枪。$(br)· 焦土每把枪绑定唯一弹药，按弹药配就是按口径/弹种配，同弹种多把枪共享。$(br2)$(2)示例$()$(br)$(n){ \"ammo\": { \"tacz:762x39\": { \"piercing\": 0.8, \"blunt\": 0.2 }, \"scguns:buckshot\": { \"piercing\": 0.4, \"blunt\": 0.6 } } }$()$(br2)修改后执行 $(6)/damageoverhaul reload$()；tooltip 会显示弹药的伤害分布。"
+    }
+  ]
+}

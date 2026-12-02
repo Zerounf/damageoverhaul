@@ -9,7 +9,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(2)核心能力$()$(br)$(l:damageoverhaul:systems/weapon_distribution)· 武器伤害分布配置$()$(br)$(l:damageoverhaul:systems/resistance)· 实体与护甲抗性配置$()$(br)$(l:damageoverhaul:systems/enchantments)· 三类自动注册附魔$()$(br)$(l:damageoverhaul:systems/projectile_system)· 射弹分布与映射$()$(br)$(l:damageoverhaul:systems/replace_entity)· 射弹实体替换$()$(br)$(l:damageoverhaul:systems/gun_compat)· 枪械模组兼容$()$(br)$(l:damageoverhaul:systems/block_damage)· 方块源性伤害$()$(br)$(l:damageoverhaul:systems/mana_repair)· 魔力修复（Botania）$()$(br)$(l:damageoverhaul:systems/misc)· 特殊机制与显示开关$()"
+      "text": "$(2)核心能力$()$(br)$(l:damageoverhaul:systems/weapon_distribution)· 武器伤害分布配置$()$(br)$(l:damageoverhaul:systems/resistance)· 实体与护甲抗性配置$()$(br)$(l:damageoverhaul:systems/enchantments)· 三类自动注册附魔$()$(br)$(l:damageoverhaul:systems/projectile_system)· 射弹分布与映射$()$(br)$(l:damageoverhaul:systems/replace_entity)· 射弹实体替换$()$(br)$(l:damageoverhaul:systems/ammo_distribution)· 弹药伤害分布（TACZ/焦土）$()$(br)$(l:damageoverhaul:systems/gun_compat)· 枪械模组兼容$()$(br)$(l:damageoverhaul:systems/block_damage)· 方块源性伤害$()$(br)$(l:damageoverhaul:systems/mana_repair)· 魔力修复（Botania）$()$(br)$(l:damageoverhaul:systems/misc)· 特殊机制与显示开关$()"
     }
   ]
 }

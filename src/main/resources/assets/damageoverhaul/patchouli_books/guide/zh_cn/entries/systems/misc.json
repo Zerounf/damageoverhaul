@@ -9,7 +9,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(l:damageoverhaul:config/config_overview)display_config.json$() 控制四类 tooltip 显示开关：$(br)· $(bold)show_weapon_distribution$() 武器分布$(br)· $(bold)show_armor_resistance$() 护甲抗性$(br)· $(bold)show_projectile_distribution$() 射弹分布$(br)· $(bold)show_mana_repair$() 魔力修复$(br2)$(2)服务端优先$()$(br)多人游戏中以$(o)服务端$()的显示配置为准，玩家登录时自动同步到客户端，保证全服显示一致。"
+      "text": "$(l:damageoverhaul:config/config_overview)display_config.json$() 控制 tooltip 显示开关（常用项）：$(br)· $(bold)show_weapon_distribution$() 武器分布$(br)· $(bold)show_armor_resistance$() 护甲抗性$(br)· $(bold)show_projectile_distribution$() 射弹分布$(br)· $(bold)show_ammo_distribution$() 弹药分布$(br)· $(bold)show_mana_repair$() 魔力修复$(br2)$(2)服务端优先$()$(br)多人游戏中以$(o)服务端$()的显示配置为准，玩家登录时自动同步到客户端，保证全服显示一致。"
     }
   ]
 }

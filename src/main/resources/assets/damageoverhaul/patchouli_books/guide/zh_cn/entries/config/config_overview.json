@@ -9,7 +9,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(bold)armor_resistances.json$() — 护甲抗性$(br)$(bold)ranged_config.json$() — 远程来源与射弹分布$(br)$(bold)projectile_item_mappings.json$() — 射弹映射与实体替换$(br)$(bold)block_distributions.json$() — 方块源性伤害$(br)$(bold)special_mechanics.json$() — 伤害偏转等特殊机制$(br)$(bold)mana_repair_config.json$() — 魔力修复$(br)$(bold)display_config.json$() — tooltip 显示开关（6 项）$(br)$(bold)projectile_strike_config.json$() — 射弹附魔加成$(br)$(bold)charms.json$() — 自家 8 种伤害宝石$(br)$(bold)external_charms.json$() — 第三方饰品因子表（自动扫描）$(br)$(bold)mob_effects_config.json$() — 药水效果数值表（每类型4效果）$(br)$(bold)weapon_scaling.json$() — 武器补正倍率表（需 more_attributes）$(br)$(bold)armor_scaling.json$() — 盔甲补正倍率表（需 more_attributes）$(br2)$(o)所有文件缺少字段/条目时会自动补齐并回写。$()"
+      "text": "$(bold)armor_resistances.json$() — 护甲抗性$(br)$(bold)ranged_config.json$() — 远程来源与射弹分布$(br)$(bold)projectile_item_mappings.json$() — 射弹映射与实体替换$(br)$(bold)block_distributions.json$() — 方块源性伤害$(br)$(bold)special_mechanics.json$() — 伤害偏转等特殊机制$(br)$(bold)mana_repair_config.json$() — 魔力修复$(br)$(bold)display_config.json$() — tooltip 显示开关$(br)$(bold)ammo_distributions.json$() — 枪械弹药分布（TACZ AmmoId / 焦土弹药物品，最高优先级）$(br)$(bold)projectile_strike_config.json$() — 射弹附魔加成$(br)$(bold)charms.json$() — 自家 8 种伤害宝石$(br)$(bold)external_charms.json$() — 第三方饰品因子表（自动扫描）$(br)$(bold)mob_effects_config.json$() — 药水效果数值表（每类型4效果）$(br)$(bold)weapon_scaling.json$() — 武器补正倍率表（需 more_attributes）$(br)$(bold)armor_scaling.json$() — 盔甲补正倍率表（需 more_attributes）$(br2)$(o)所有文件缺少字段/条目时会自动补齐并回写。$()"
     }
   ]
 }
