@@ -9,7 +9,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(2)Auto-learning$()$(br)With $(bold)auto_learn_ammo$() (default true) in ammo_distributions.json, the first unknown ammo is written as a copy of fallback (Piercing 100%) and saved; edit it afterwards.$(br2)$(2)Dual-source de-duplication$()$(br)TACZ's armor-piercing/normal damage and shotgun pellets resolve impact/XP only once per (bullet, target), so one shot cannot drain toughness repeatedly.$(br2)$(2)Tooltips$()$(br)Ammo items show their ammo distribution; guns without an attack attribute still parse the gun mod's own damage number as the base."
+      "text": "$(2)Auto-learning$()$(br)With $(bold)auto_learn_ammo$() (default true) in ammo_distributions.json, the first unknown ammo is written as a copy of fallback (Piercing 100%) and saved; edit it afterwards.$(br2)$(2)Dual-source de-duplication$()$(br)TACZ's armor-piercing/normal damage and shotgun pellets resolve impact/XP only once per (bullet, target), so one shot cannot drain toughness repeatedly.$(br2)$(2)Tooltips$()$(br)Ammo items show the same "Projectile Damage Distribution" as projectiles; guns without an attack attribute still parse the gun mod's own damage number as the base."
     }
   ]
 }
