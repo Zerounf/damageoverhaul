@@ -55,52 +55,6 @@ public class TooltipHandler {
         List<Component> tooltip = event.getToolTip();
         boolean addedSection = false;
 
-        // 0. 弹药伤害分布（枪械模组：TACZ AmmoId / 焦土弹药物品ID）
-        //    绑定在弹药上的分布优先级最高，这里是它的 tooltip 展示。
-        if (ConfigLoader.showAmmoDistribution()) {
-            Map<String, Float> ammoDist = ConfigLoader.getAmmoDistribution(itemId);
-            // TACZ 的弹药是 tacz:ammo + NBT AmmoId
-            if (ammoDist == null && "tacz".equals(itemId.getNamespace()) && "ammo".equals(itemId.getPath())) {
-                CompoundTag tag = stack.getTag();
-                if (tag != null) {
-                    String ammoIdStr = tag.getString("AmmoId");
-                    if (!ammoIdStr.isEmpty()) {
-                        try {
-                            ammoDist = ConfigLoader.getAmmoDistribution(new ResourceLocation(ammoIdStr));
-                        } catch (Exception ignored) {
-                            // 非法 AmmoId：忽略
-                        }
-                    }
-                }
-            }
-            if (ammoDist != null && !ammoDist.isEmpty()) {
-                boolean anyPositive = false;
-                for (Float v : ammoDist.values()) {
-                    if (v != null && v > 0f) {
-                        anyPositive = true;
-                        break;
-                    }
-                }
-                if (anyPositive) {
-                    if (addedSection) tooltip.add(Component.empty());
-                    tooltip.add(Component.translatable("tooltip.damageoverhaul.ammo_title")
-                            .withStyle(ChatFormatting.GOLD));
-                    List<Map.Entry<String, Float>> sorted = new ArrayList<>(ammoDist.entrySet());
-                    sorted.removeIf(e -> e.getValue() == null || e.getValue() <= 0f);
-                    sorted.sort((a, b) -> Float.compare(b.getValue(), a.getValue()));
-                    for (Map.Entry<String, Float> entry : sorted) {
-                        int percent = Math.round(entry.getValue() * 100);
-                        tooltip.add(Component.literal("  ")
-                                .append(Component.translatable("damageoverhaul.type." + entry.getKey())
-                                        .withStyle(ChatFormatting.YELLOW))
-                                .append(Component.literal(" " + percent + "%")
-                                        .withStyle(ChatFormatting.AQUA)));
-                    }
-                    addedSection = true;
-                }
-            }
-        }
-
         // 1. 武器伤害分布（开关：show_weapon_distribution）
         if (ConfigLoader.showWeaponDistribution()) {
             Map<String, Float> distribution = ModComponents.getDamageDistribution(stack);
@@ -188,6 +142,27 @@ public class TooltipHandler {
         // 2. 射弹伤害分布（开关：show_projectile_distribution）
         //    匹配规则：先查 projectile_item_mappings（如 tipped_arrow → minecraft:arrow），再兜底直接匹配
         if (ConfigLoader.showProjectileDistribution()) {
+            // 弹药优先：弹药物品的 tooltip 与射弹相同（同一个“射弹伤害分布”段）。
+            // 弹药分布来自 ammo_distributions.json，与射弹配置（ranged_config/）分开维护。
+            Map<String, Float> ammoDist = null;
+            if (ConfigLoader.showAmmoDistribution()) {
+                ammoDist = ConfigLoader.getAmmoDistribution(itemId);
+                // TACZ 的弹药是 tacz:ammo + NBT AmmoId
+                if (ammoDist == null && "tacz".equals(itemId.getNamespace()) && "ammo".equals(itemId.getPath())) {
+                    CompoundTag tag = stack.getTag();
+                    if (tag != null) {
+                        String ammoIdStr = tag.getString("AmmoId");
+                        if (!ammoIdStr.isEmpty()) {
+                            try {
+                                ammoDist = ConfigLoader.getAmmoDistribution(new ResourceLocation(ammoIdStr));
+                            } catch (Exception ignored) {
+                                // 非法 AmmoId：忽略
+                            }
+                        }
+                    }
+                }
+            }
+
             // 先查映射表：物品ID → 射弹实体ID（同时获取 replaceEntity 标记）
             ConfigLoader.ProjectileItemMapping mapping = ConfigLoader.getProjectileMappingForItem(itemId);
             ResourceLocation projectileEntityId = (mapping != null) ? mapping.entityId : null;
@@ -196,8 +171,10 @@ public class TooltipHandler {
                 projectileEntityId = itemId;
             }
             ProjectileConfig projCfg = ConfigLoader.getAllProjectileConfigs().get(projectileEntityId);
-            Map<String, Float> projDist = (projCfg != null) ? projCfg.damageDistribution
-                    : ConfigLoader.getProjectileDistribution(projectileEntityId);
+            Map<String, Float> projDist = (ammoDist != null && !ammoDist.isEmpty())
+                    ? ammoDist
+                    : (projCfg != null ? projCfg.damageDistribution
+                    : ConfigLoader.getProjectileDistribution(projectileEntityId));
 
             // 当 replace_entity=true 时显示"射出: 实体名"提示
             if (mapping != null && mapping.replaceEntity

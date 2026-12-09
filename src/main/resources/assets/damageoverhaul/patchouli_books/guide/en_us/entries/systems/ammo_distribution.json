@@ -9,11 +9,11 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(2)Resolution order$()$(br)1. Ammo distribution (this file)$(br)2. Projectile distribution (ranged_config)$(br)3. Weapon distribution (weapon_distributions)$(br)4. Damage type mappings (damage_type_mappings)$(br2)$(2)Fallback$()$(br)Unconfigured ammo uses $(bold)fallback$() (Piercing 100% by default). With $(bold)auto_learn_ammo$() (default true), the first unknown ammo is written as a copy of fallback and saved; edit it afterwards."
+      "text": "$(2)Resolution order$()$(br)1. Ammo distribution (this file)$(br)2. Projectile distribution (ranged_config)$(br)3. Weapon distribution (weapon_distributions)$(br)4. Damage type mappings (damage_type_mappings)$(br2)$(2)Fallback$()$(br)Unconfigured ammo uses $(bold)fallback$() (Piercing 100% by default). With $(bold)auto_learn_ammo$() (default true), the first unknown ammo is written as a $(bold)100% Piercing$() entry and saved; edit it afterwards."
     },
     {
       "type": "patchouli:text",
-      "text": "$(2)Why ammo?$()$(br)· Every TACZ gun shares $(6)tacz:modern_kinetic_gun$(); the gun type lives in NBT GunId, so item-based configs cannot tell guns apart.$(br)· Each Scorched Guns gun accepts exactly one ammo, so ammo-based configs mean caliber/ammo-type configs shared by all guns of that ammo.$(br2)$(2)Example$()$(br)$(n){ \"ammo\": { \"tacz:762x39\": { \"piercing\": 0.8, \"blunt\": 0.2 }, \"scguns:buckshot\": { \"piercing\": 0.4, \"blunt\": 0.6 } } }$()$(br2)Run $(6)/damageoverhaul reload$() after editing; tooltips show ammo distributions."
+      "text": "$(2)Why ammo?$()$(br)· Every TACZ gun shares $(6)tacz:modern_kinetic_gun$(); the gun type lives in NBT GunId, so item-based configs cannot tell guns apart.$(br)· Each Scorched Guns gun accepts exactly one ammo, so ammo-based configs mean caliber/ammo-type configs shared by all guns of that ammo.$(br2)$(2)Example$()$(br)$(n){ \"ammo\": { \"tacz:762x39\": { \"piercing\": 0.8, \"blunt\": 0.2 }, \"scguns:buckshot\": { \"piercing\": 0.4, \"blunt\": 0.6 } } }$()$(br2)Run $(6)/damageoverhaul reload$() after editing; ammo items show the same tooltip as projectiles ("Projectile Damage Distribution")."
     }
   ]
 }

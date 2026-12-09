@@ -2436,7 +2436,7 @@ public class ConfigLoader {
                 "枪械模组弹药伤害分布。键=弹药ID：TACZ 用 AmmoId（如 tacz:762x39），"
                 + "焦土用弹药物品ID（如 scguns:standard_copper_round）。"
                 + "优先级最高：能解析出弹药ID的子弹按本表结算；fallback 用于未配置的弹药。"
-                + "auto_learn_ammo=true 时首次遇到未知弹药会自动写入 fallback 的副本。");
+                + "auto_learn_ammo=true 时首次遇到未知弹药会自动写入 100% 穿刺条目（可手动修改）。");
         root.addProperty("enabled", ammoEnabled);
         root.addProperty("auto_learn_ammo", autoLearnAmmo);
         JsonObject fallback = new JsonObject();
@@ -2470,14 +2470,14 @@ public class ConfigLoader {
         return AMMO_FALLBACK;
     }
 
-    /** 自动学习未知弹药：写入 fallback 的副本并保存（一次性，避免每颗子弹都写盘） */
+    /** 自动学习未知弹药：固定写入 100% 穿刺（不复制 fallback，避免 fallback 被改后新弹药不是 100% 穿刺）；一次性，避免每颗子弹都写盘 */
     public static boolean addLearnedAmmo(ResourceLocation ammoId) {
         if (ammoId == null || AMMO_CACHE.containsKey(ammoId)) return false;
-        AMMO_CACHE.put(ammoId, new LinkedHashMap<>(AMMO_FALLBACK));
-        logMigration("ammo_distributions.json: 自动学习弹药 " + ammoId + "（默认穿刺100%，可手动修改）");
+        AMMO_CACHE.put(ammoId, new LinkedHashMap<>(defaultAmmoFallback()));
+        logMigration("ammo_distributions.json: 自动学习弹药 " + ammoId + "（自动分配 100% 穿刺，可手动修改）");
         backupBeforeSave(AMMO_DIST_FILE, "ammo auto learn");
         saveAmmoConfig();
-        DamageOverhaulMod.LOGGER.info("[AmmoAutoLearn] 新增弹药分布条目: {}", ammoId);
+        DamageOverhaulMod.LOGGER.info("[AmmoAutoLearn] 新增弹药分布条目: {}（100% 穿刺）", ammoId);
         return true;
     }
 

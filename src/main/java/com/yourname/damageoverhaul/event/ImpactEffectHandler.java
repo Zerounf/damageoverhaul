@@ -1,6 +1,8 @@
 package com.yourname.damageoverhaul.event;
 
 import com.yourname.damageoverhaul.DamageOverhaulMod;
+import com.yourname.damageoverhaul.api.ImpactHitContext;
+import com.yourname.damageoverhaul.api.ImpactTriggeredEvent;
 import com.yourname.damageoverhaul.config.ConfigLoader;
 import com.yourname.damageoverhaul.integration.AmmoCompat;
 import com.yourname.damageoverhaul.config.ConfigLoader.ArmorToughness;
@@ -20,6 +22,7 @@ import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -125,6 +128,11 @@ public class ImpactEffectHandler {
             impactEffectId = unarmed.impactEffect;
         }
 
+        // 外部战斗模组（如 CombatOverhaul）可通过 ImpactHitContext 为单次命中缩放削韧与冲击强度
+        double guardBreakMultiplier = ImpactHitContext.guardBreakMultiplier();
+        double impactMultiplier = ImpactHitContext.impactMultiplier();
+        guardBreak *= (float) guardBreakMultiplier;
+
         // 计算目标最大韧性
         float maxToughness = calculateMaxToughness(target);
         if (maxToughness <= 0) return;
@@ -151,6 +159,15 @@ public class ImpactEffectHandler {
 
         // 韧性未被打破 → 不触发冲击效果
         if (state.current > 0) return;
+
+        // 外部战斗模组接管：DO 只扣韧性并返回基础信息，不自动施加效果。
+        // 调用方在 hurt() 返回后用 ImpactEffectHandler.applyImpact(...) 决定并执行最终冲击。
+        if (ImpactHitContext.claimed()) {
+            ImpactHitContext.setBrokenHit(new ImpactHitContext.BrokenHit(impactEffectId, guardBreak));
+            LOGGER.info("[Impact] {} 被 {} 打破韧性（削韧={}），COH 接管：只扣韧，基础效果={}，等待调用方执行",
+                    target.getName().getString(), attacker.getName().getString(), guardBreak, impactEffectId);
+            return;
+        }
 
         // ===== 韧性被打破：处理冲击力效果 =====
         if (impactEffectId == null) {
@@ -184,20 +201,28 @@ public class ImpactEffectHandler {
             return;
         }
 
-        // 施加位移
-        applyDirectionalPush(target, attacker, effect);
+        // 施加位移（距离受冲击倍率缩放）
+        double pushDistance = Math.max(0.0, effect.distance * impactMultiplier);
+        applyDirectionalPush(target, attacker, effect, pushDistance);
 
-        // 施加眩晕：用 NBT 标记结束时间 + 完全停用目标 AI
+        // 施加眩晕：用 NBT 标记结束时间 + 完全停用目标 AI（时长同样受冲击倍率缩放）
+        int stunTicks = 0;
         if (effect.durationTick > 0) {
-            applyStun(target, effect.durationTick);
+            stunTicks = Math.max(1, (int) Math.round(effect.durationTick * impactMultiplier));
+            applyStun(target, stunTicks);
         }
 
         // 受到冲击力影响后，韧性重置回最大值
         state.current = maxToughness;
 
-        LOGGER.info("[Impact] {} 被 {} 打破韧性（削韧={}），触发效果={} (up={}, lr={}, fb={}, dist={}, stun={}t)，韧性已重置",
+        // 对外广播：其他战斗模组可据此播放受击/硬直表现
+        MinecraftForge.EVENT_BUS.post(new ImpactTriggeredEvent(target, attacker, effect.id, guardBreak,
+                pushDistance, stunTicks));
+
+        LOGGER.info("[Impact] {} 被 {} 打破韧性（削韧={} x{}），触发效果={} (up={}, lr={}, fb={}, dist={} x{}, stun={}t x{})，韧性已重置",
                 target.getName().getString(), attacker.getName().getString(),
-                guardBreak, effect.id, effect.upDown, effect.leftRight, effect.forwardBackward, effect.distance, effect.durationTick);
+                guardBreak, guardBreakMultiplier, effect.id, effect.upDown, effect.leftRight, effect.forwardBackward,
+                pushDistance, impactMultiplier, stunTicks, impactMultiplier);
     }
 
     /**
@@ -392,15 +417,71 @@ public class ImpactEffectHandler {
      *   forward_backward: +前 / -后
      * 三轴向量叠加后归一化，乘以 distance 得到最终位移。
      */
-    private static void applyDirectionalPush(LivingEntity target, LivingEntity attacker, ImpactEffect effect) {
+    private static void applyDirectionalPush(LivingEntity target, LivingEntity attacker, ImpactEffect effect,
+                                             double distance) {
         Vec3 pushDir = computeDirectionVector(target, effect);
         if (pushDir == null) return;
         double length = pushDir.length();
         if (length < 1e-6) return;
         Vec3 normalized = pushDir.scale(1.0 / length);
-        Vec3 motion = normalized.scale(effect.distance * 0.3);
+        Vec3 motion = normalized.scale(distance * 0.3);
         target.push(motion.x, motion.y + 0.2, motion.z);
         target.hurtMarked = true;
+    }
+
+    /**
+     * Applies one impact effect on behalf of a caller that claimed the hit (see {@link ImpactHitContext#claimImpact()}).
+     *
+     * <p>The caller decides the final effect id (base weapon effect or an attack-section override) and the scale;
+     * DO still owns immunity/remap handling, the actual push/stun, the toughness reset and the public
+     * {@link ImpactTriggeredEvent}.
+     *
+     * @return the applied effect id, or null when nothing was applied (unknown/immune effect)
+     */
+    public static String applyImpact(LivingEntity target, LivingEntity attacker, String effectId, float guardBreak,
+                                     double impactMultiplier) {
+        if (target == null || attacker == null || target.level() == null || target.level().isClientSide) {
+            return null;
+        }
+        if (effectId == null || effectId.isBlank()) {
+            return null;
+        }
+        List<String> immune = getImmuneImpactEffects(target);
+        if (immune != null && immune.contains(effectId)) {
+            LOGGER.debug("[Impact] {} 免疫冲击效果 {}（外部调用）", target.getName().getString(), effectId);
+            return null;
+        }
+        Map<String, String> remap = getImpactEffectRemap(target);
+        if (remap != null && remap.containsKey(effectId)) {
+            effectId = remap.get(effectId);
+        }
+        ImpactEffect effect = ConfigLoader.getImpactEffect(effectId);
+        if (effect == null) {
+            LOGGER.debug("[Impact] 冲击效果 {} 未配置（外部调用）", effectId);
+            return null;
+        }
+        double multiplier = Math.max(0.0, Math.min(10.0, impactMultiplier));
+        double pushDistance = Math.max(0.0, effect.distance * multiplier);
+        applyDirectionalPush(target, attacker, effect, pushDistance);
+        int stunTicks = 0;
+        if (effect.durationTick > 0) {
+            stunTicks = Math.max(1, (int) Math.round(effect.durationTick * multiplier));
+            applyStun(target, stunTicks);
+        }
+        // 冲击力生效后韧性重置回最大值
+        float maxToughness = calculateMaxToughness(target);
+        ToughnessState state = TOUGHNESS_STATES.get(target.getUUID());
+        if (state != null && maxToughness > 0) {
+            state.current = maxToughness;
+            state.lastMax = maxToughness;
+            state.lastDamageTick = target.level().getGameTime();
+        }
+        MinecraftForge.EVENT_BUS.post(new ImpactTriggeredEvent(target, attacker, effect.id, guardBreak,
+                pushDistance, stunTicks));
+        LOGGER.info("[Impact] {} 被 {} 的冲击推进（外部调用，削韧={}），效果={} dist={} x{}, stun={}t x{}",
+                target.getName().getString(), attacker.getName().getString(), guardBreak, effect.id,
+                pushDistance, multiplier, stunTicks, multiplier);
+        return effect.id;
     }
 
     /**
