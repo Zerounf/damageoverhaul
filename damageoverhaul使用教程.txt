@@ -318,10 +318,15 @@ ammo_distributions.json 示例（首次启动自动生成）：
   - fallback：未单独配置的弹药使用它（默认穿刺 100%）
   - auto_learn_ammo = true（默认）：首次遇到未知弹药时，自动写入
     100% 穿刺条目并保存（每个弹种只写一次），之后可改
+  - 启动 / reload 会遍历物品注册表，把所有已安装的焦土弹药
+    （AmmoItem / IAmmo）自动补进表格（默认 100% 穿刺），不需要
+    挨个射击才会出现；TACZ 弹药是 tacz:ammo + NBT，无法从物品
+    枚举，仍由 auto_learn_ammo 在运行时兜底
   - enabled = false 可整体关闭弹药层，回到旧的回退链路
 
 使用步骤：
-  1. 用对应枪射击一次（自动学习会登记该弹药 ID）
+  1. 进游戏或执行 /damageoverhaul reload，表格已列出全部焦土弹药
+     （TACZ 弹药需要先用对应枪射击一次，自动学习会登记该 AmmoId）
   2. 打开 ammo_distributions.json，找到弹药条目
   3. 修改它的 damage 分布（如霰弹改 blunt 占比），保存
   4. /damageoverhaul reload 生效
