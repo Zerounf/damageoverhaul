@@ -2361,8 +2361,9 @@ public class ConfigLoader {
             if (!Files.exists(AMMO_DIST_FILE)) {
                 AMMO_CACHE.clear();
                 AMMO_FALLBACK = defaultAmmoFallback();
+                scanRegistryForAmmoItems(); // 首次创建：遍历注册表，把所有已安装弹药补入表格
                 saveAmmoConfig();
-                DamageOverhaulMod.LOGGER.info("Generated default ammo distribution config: {}", AMMO_DIST_FILE);
+                DamageOverhaulMod.LOGGER.info("Generated default ammo distribution config: {} ({} ammo)", AMMO_DIST_FILE, AMMO_CACHE.size());
                 return;
             }
 
@@ -2398,6 +2399,8 @@ public class ConfigLoader {
                     }
                 }
 
+                if (scanRegistryForAmmoItems()) needUpdate = true; // 每次启动/reload 遍历补全，避免“打过才出现在表格里”
+
                 if (needUpdate) {
                     backupBeforeSave(AMMO_DIST_FILE, "ammo distribution migration");
                     saveAmmoConfig();
@@ -2419,6 +2422,41 @@ public class ConfigLoader {
             row.put(type, obj.has(type) ? obj.get(type).getAsFloat() : 0f);
         }
         return row;
+    }
+
+    /**
+     * 启动 / reload 时遍历物品注册表，把所有已安装的弹药补进 ammo_distributions.json。
+     * 目前覆盖焦土（Scorched Guns）的弹药：它们都是独立的 AmmoItem / IAmmo 物品，
+     * 可以直接通过注册表枚举；TACZ 的弹药是 tacz:ammo + NBT AmmoId，无法从物品注册表枚举，
+     * 仍由运行时 auto_learn_ammo 兜底。
+     *
+     * @return 是否新增了条目（调用方据此回写配置）
+     */
+    private static boolean scanRegistryForAmmoItems() {
+        int added = 0;
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (!isScorchedGunsAmmoItem(item)) continue;
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+            if (id == null || AMMO_CACHE.containsKey(id)) continue;
+            AMMO_CACHE.put(id, defaultAmmoFallback());
+            logMigration("ammo_distributions.json: 启动扫描收录弹药 " + id + "（默认 100% 穿刺，可修改）");
+            added++;
+        }
+        if (added > 0) {
+            DamageOverhaulMod.LOGGER.info("[AmmoScan] 注册表扫描新收录 {} 种弹药（默认 100% 穿刺）", added);
+        }
+        return added > 0;
+    }
+
+    /** 是否为焦土（Scorched Guns）的弹药物品：AmmoItem 及其子类，或实现 IAmmo 的物品（如 FuelAmmoItem）。 */
+    private static boolean isScorchedGunsAmmoItem(Item item) {
+        for (Class<?> k = item.getClass(); k != null; k = k.getSuperclass()) {
+            if ("top.ribs.scguns.item.AmmoItem".equals(k.getName())) return true;
+            for (Class<?> iface : k.getInterfaces()) {
+                if ("top.ribs.scguns.item.IAmmo".equals(iface.getName())) return true;
+            }
+        }
+        return false;
     }
 
     /** 未知弹药的默认分布：穿刺 100%（其他类型 0） */

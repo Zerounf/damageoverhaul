@@ -9,7 +9,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(2)结算优先级$()$(br)1. 弹药分布（本文件）$(br)2. 射弹分布（ranged_config）$(br)3. 武器分布（weapon_distributions）$(br)4. 伤害类型映射（damage_type_mappings）$(br2)$(2)fallback$()$(br)未配置的弹药使用 $(bold)fallback$()（默认穿刺 100%）。$(bold)auto_learn_ammo$()（默认 true）会在首次遇到未知弹药时自动写入 $(bold)100% 穿刺$()条目并保存，之后可手动改。"
+      "text": "$(2)结算优先级$()$(br)1. 弹药分布（本文件）$(br)2. 射弹分布（ranged_config）$(br)3. 武器分布（weapon_distributions）$(br)4. 伤害类型映射（damage_type_mappings）$(br2)$(2)fallback$()$(br)未配置的弹药使用 $(bold)fallback$()（默认穿刺 100%）。$(bold)auto_learn_ammo$()（默认 true）会在首次遇到未知弹药时自动写入 $(bold)100% 穿刺$()条目并保存，之后可手动改。$(br2)$(2)自动收录$()$(br)启动/reload 时会遍历物品注册表，把所有已安装的焦土弹药（AmmoItem/IAmmo）自动补入表格（默认 100% 穿刺）；TACZ 弹药是 tacz:ammo + NBT，无法从物品枚举，仍由 auto_learn_ammo 在运行时兜底。"
     },
     {
       "type": "patchouli:text",

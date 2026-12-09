@@ -9,7 +9,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(2)Resolution order$()$(br)1. Ammo distribution (this file)$(br)2. Projectile distribution (ranged_config)$(br)3. Weapon distribution (weapon_distributions)$(br)4. Damage type mappings (damage_type_mappings)$(br2)$(2)Fallback$()$(br)Unconfigured ammo uses $(bold)fallback$() (Piercing 100% by default). With $(bold)auto_learn_ammo$() (default true), the first unknown ammo is written as a $(bold)100% Piercing$() entry and saved; edit it afterwards."
+      "text": "$(2)Resolution order$()$(br)1. Ammo distribution (this file)$(br)2. Projectile distribution (ranged_config)$(br)3. Weapon distribution (weapon_distributions)$(br)4. Damage type mappings (damage_type_mappings)$(br2)$(2)Fallback$()$(br)Unconfigured ammo uses $(bold)fallback$() (Piercing 100% by default). With $(bold)auto_learn_ammo$() (default true), the first unknown ammo is written as a $(bold)100% Piercing$() entry and saved; edit it afterwards.$(br2)$(2)Auto-scan$()$(br)On startup/reload the mod walks the item registry and adds every installed Scorched Guns ammo (AmmoItem/IAmmo) to the table (100% Piercing by default). TACZ ammo is tacz:ammo + NBT, which cannot be enumerated from items, so auto_learn_ammo still handles it at runtime."
     },
     {
       "type": "patchouli:text",
