@@ -689,15 +689,32 @@ public class DamageHandler {
         net.minecraft.world.entity.Entity sourceEntity = event.getSource().getEntity();
         net.minecraft.world.entity.Entity directEntity = event.getSource().getDirectEntity();
         boolean isRanged = sourceEntity != null && directEntity != null && sourceEntity != directEntity;
-        // 焦土附件额外伤害段：近战走 melee 列表、远程走 ranged 列表；只对焦土枪生效
+        // 焦土附件独立伤害段：从枪总伤害中拆出各附件的 damage 份额（总伤害不变），近战 melee / 远程 ranged
         ItemStack attachmentGun = (directEntity != null) ? AmmoCompat.getFiredWeapon(directEntity) : ItemStack.EMPTY;
         if ((attachmentGun == null || attachmentGun.isEmpty()) && sourceEntity instanceof LivingEntity attachmentShooter) {
             attachmentGun = attachmentShooter.getMainHandItem();
         }
-        final Map<String, Float> attachmentDamage = (ConfigLoader.isAttachmentEnabled()
+        ConfigLoader.AttachmentDamageResult attachmentResult = (ConfigLoader.isAttachmentEnabled()
                 && attachmentGun != null && !attachmentGun.isEmpty())
-                ? ConfigLoader.getAttachmentDamageBonus(attachmentGun, isRanged)
-                : java.util.Collections.emptyMap();
+                ? ConfigLoader.getAttachmentDamage(attachmentGun, isRanged)
+                : new ConfigLoader.AttachmentDamageResult(0f, java.util.Collections.emptyMap());
+        Map<String, Float> attachmentByType = new LinkedHashMap<>(attachmentResult.byType);
+        float attachmentTotal = attachmentResult.baseDamage;
+        float baseOriginal = original;
+        if (attachmentTotal > 0f) {
+            if (attachmentTotal > original) {
+                // 部件伤害份额之和超过原伤害时按比例缩放，避免总伤害变大
+                float scale = original / attachmentTotal;
+                for (Map.Entry<String, Float> ae : attachmentByType.entrySet()) {
+                    ae.setValue(ae.getValue() * scale);
+                }
+                attachmentTotal = original;
+                baseOriginal = 0f;
+            } else {
+                baseOriginal = original - attachmentTotal;
+            }
+        }
+        final Map<String, Float> attachmentDamage = attachmentByType;
         final java.util.Set<String> allTypes = new java.util.LinkedHashSet<>(damage.keySet());
         allTypes.addAll(attachmentDamage.keySet());
 
@@ -770,7 +787,7 @@ public class DamageHandler {
         }
 
         hotLog(() -> "[DamageCalc] 目标=" + targetId + " 原伤害=" + original + ", 输入分布=" + formatDist(damage) +
-                ", 附件额外伤害=" + attachmentDamage +
+                ", 附件拆分=" + attachmentDamage +
                 ", 攻击饰品加成=" + attackBonuses + ", 饰品类型抗性=" + charmResistances +
                 ", 药水增伤=" + potionDamageMods + ", 药水抗性修正=" + potionResistMods +
                 ", 武器补正=" + weaponScalingBonuses + ", 盔甲补正系数=" + armorScalingFactors);
@@ -785,7 +802,7 @@ public class DamageHandler {
             float potionBonus = potionDamageMods.getOrDefault(type, 0f);
             float weaponScaling = weaponScalingBonuses.getOrDefault(type, 0f);
             // 焦土附件额外伤害段：独立按附件自己的分布加入，再走同一攻击乘区/抗性链
-            float typeDamage = (original * ratio + attachmentBonus) * Math.max(0f, 1 + attackBonus + potionBonus + weaponScaling);
+            float typeDamage = (baseOriginal * ratio + attachmentBonus) * Math.max(0f, 1 + attackBonus + potionBonus + weaponScaling);
 
             // 阶段1：生物自带抗性减免
             float baseResist = (baseResistance == null) ? 0 : baseResistance.modifiers.getOrDefault(type, 0f);

@@ -135,8 +135,9 @@ public class ConfigLoader {
 
     // ========== 附件（部件）伤害分布（attachment_distributions.json） ==========
     // 焦土（Scorched Guns）的 GunItem 可装 Scope/Barrel/Stock/Under_Barrel/Magazine 五个槽位附件。
-    // 每个附件是独立的额外伤害段：damage（额外伤害）+ damage_distribution（类型），
-    // 不影响枪本体/弹药/其他附件的伤害分布。melee / ranged 两个列表分别作用于近战与远程。
+    // 每个附件是独立的伤害段（从枪总伤害中拆分，不增加总伤害）：damage（该部件占用的伤害份额）+
+    // damage_distribution（该段内的类型比例，归一化到该片段总伤害），不影响枪本体/弹药/其他附件的分布。
+    // melee / ranged 两个列表分别作用于近战与远程。
     private static final Map<ResourceLocation, AttachmentDist> ATTACHMENT_MELEE = new LinkedHashMap<>();
     private static final Map<ResourceLocation, AttachmentDist> ATTACHMENT_RANGED = new LinkedHashMap<>();
     private static boolean attachmentEnabled = true;
@@ -149,6 +150,16 @@ public class ConfigLoader {
         public AttachmentDist(float damage, Map<String, Float> distribution) {
             this.damage = damage;
             this.distribution = distribution;
+        }
+    }
+
+    /** 附件拆分结果：baseDamage = 各部件占用的原伤害份额之和；byType = 按各自分布归一化后的类型拆分。 */
+    public static class AttachmentDamageResult {
+        public final float baseDamage;
+        public final Map<String, Float> byType;
+        public AttachmentDamageResult(float baseDamage, Map<String, Float> byType) {
+            this.baseDamage = baseDamage;
+            this.byType = byType;
         }
     }
 
@@ -2650,7 +2661,7 @@ public class ConfigLoader {
         root.addProperty("_schema_version", ATTACHMENT_SCHEMA);
         root.addProperty("_comment",
                 "焦土 GunItem 附件伤害分布。melee=近战附加段，ranged=远程附加段。"
-                + "每个附件独立：damage=本模组额外增加的伤害（0=不参与），damage_distribution=该附加伤害的类型分布。"
+                + "每个附件独立：damage=该部件从枪总伤害中拆出的伤害份额（总伤害不变，0=不参与），damage_distribution=该部件段内的类型比例（会归一化）。"
                 + "不影响枪本体/弹药/其他附件的分布。启动/reload 会自动扫描所有焦土附件并补全条目。");
         root.addProperty("enabled", attachmentEnabled);
         root.add("melee", attachmentTableJson(ATTACHMENT_MELEE));
@@ -2758,19 +2769,21 @@ public class ConfigLoader {
     public static boolean isAttachmentEnabled() { return attachmentEnabled; }
 
     /**
-     * 计算枪上已装附件提供的额外伤害（类型 → 伤害）。
+     * 计算枪上已装附件在本次命中中占用的独立伤害份额与按类型的拆分。
      * 只对焦土 GunItem 生效；读取 NBT Attachments（Scope/Barrel/Stock/Under_Barrel/Magazine），
      * 按 ranged 选择 attachment_distributions.json 的 melee / ranged 列表。
-     * 每个附件独立：extra = damage × distribution[type]，多个附件按类型累加。
+     * 每个附件独立：baseDamage += 附件的 damage；byType = damage ×（该附件分布归一化后的比例）。
+     * 调用方从原伤害中扣除 baseDamage（不超过原伤害），其余按枪/弹药分布，总伤害不变。
      */
-    public static Map<String, Float> getAttachmentDamageBonus(ItemStack gun, boolean ranged) {
-        Map<String, Float> bonus = new HashMap<>();
-        if (!attachmentEnabled || gun == null || gun.isEmpty()) return bonus;
-        if (!isScorchedGunsGun(gun.getItem())) return bonus;
+    public static AttachmentDamageResult getAttachmentDamage(ItemStack gun, boolean ranged) {
+        Map<String, Float> byType = new HashMap<>();
+        float baseDamage = 0f;
+        if (!attachmentEnabled || gun == null || gun.isEmpty()) return new AttachmentDamageResult(0f, byType);
+        if (!isScorchedGunsGun(gun.getItem())) return new AttachmentDamageResult(0f, byType);
         CompoundTag root = gun.getTag();
-        if (root == null || !root.contains("Attachments")) return bonus;
+        if (root == null || !root.contains("Attachments")) return new AttachmentDamageResult(0f, byType);
         CompoundTag atts = root.getCompound("Attachments");
-        if (atts.isEmpty()) return bonus;
+        if (atts.isEmpty()) return new AttachmentDamageResult(0f, byType);
         Map<ResourceLocation, AttachmentDist> table = ranged ? ATTACHMENT_RANGED : ATTACHMENT_MELEE;
         for (String slotKey : ATTACHMENT_SLOT_KEYS) {
             if (!atts.contains(slotKey)) continue;
@@ -2780,12 +2793,18 @@ public class ConfigLoader {
             if (id == null) continue;
             AttachmentDist d = table.get(id);
             if (d == null || d.damage <= 0f || d.distribution == null || d.distribution.isEmpty()) continue;
+            float ratioSum = 0f;
+            for (Float v : d.distribution.values()) {
+                if (v != null && v > 0f) ratioSum += v;
+            }
+            if (ratioSum <= 0f) continue;
+            baseDamage += d.damage;
             for (Map.Entry<String, Float> e : d.distribution.entrySet()) {
-                if (e.getValue() == null || e.getValue() == 0f) continue;
-                bonus.merge(e.getKey(), d.damage * e.getValue(), Float::sum);
+                if (e.getValue() == null || e.getValue() <= 0f) continue;
+                byType.merge(e.getKey(), d.damage * (e.getValue() / ratioSum), Float::sum);
             }
         }
-        return bonus;
+        return new AttachmentDamageResult(baseDamage, byType);
     }
 
     // ======================== 弹开机制配置 ========================
