@@ -5,7 +5,7 @@
   "pages": [
     {
       "type": "patchouli:text",
-      "text": "$(l:damageoverhaul:config/config_overview)attachment_distributions.json$() configures attachment damage types separately for Scorched Guns GunItems.$(br2)Two lists:$(br)· $(bold)melee$() — melee (stock/bayonet)$(br)· $(bold)ranged$() — ranged (barrel/stock/magazine/etc.)$(br2)Each attachment entry:$(br)· $(bold)damage$() — extra damage added by this mod (0 = disabled)$(br)· $(bold)damage_distribution$() — damage type distribution of that extra damage$(br2)Each attachment is an independent damage section: it only affects its own damage, never the gun/ammo/other attachments."
+      "text": "$(l:damageoverhaul:config/config_overview)attachment_distributions.json$() configures attachment damage types separately for Scorched Guns GunItems.$(br2)Two lists:$(br)· $(bold)melee$() — melee (stock/bayonet)$(br)· $(bold)ranged$() — ranged (barrel/stock/magazine/etc.)$(br2)Each attachment entry:$(br)· $(bold)damage$() — this part's damage share carved out of the gun's total damage (total unchanged; 0 = disabled)$(br)· $(bold)damage_distribution$() — type ratios within that part's share (normalized)$(br2)Each attachment is an independent damage section carved from the gun's original total damage; the remainder follows the gun/ammo distribution. Total damage stays the same, only the type breakdown is refined; attachments do not affect each other."
     },
     {
       "type": "patchouli:text",
@@ -13,7 +13,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(2)Resolution$()$(br)The gun's existing damage (gun/ammo distribution) resolves normally. Every installed attachment with damage>0 adds damage×damage_distribution to its types, then shares the same attack-side bonuses (charms/potions/weapon scaling) and resistance chain.$(br2)Melee uses the melee list; ranged uses the ranged list. Attachments are read from the gun's NBT Attachments (Scope/Barrel/Stock/Under_Barrel/Magazine), only for Scorched Guns GunItems."
+      "text": "$(2)Resolution$()$(br)The gun's total damage first carves out each installed attachment's damage share (if their sum exceeds the original, shares are scaled down); the remainder follows the gun/ammo distribution. Each attachment maps its damage into types using its normalized damage_distribution. Together they equal the original total - total damage is unchanged, only the type breakdown is refined - then both share the same attack-side bonuses (charms/potions/weapon scaling) and resistance chain.$(br2)Melee uses the melee list; ranged uses the ranged list. Attachments are read from the gun's NBT Attachments (Scope/Barrel/Stock/Under_Barrel/Magazine), only for Scorched Guns GunItems."
     }
   ]
 }

@@ -343,9 +343,10 @@ ammo_distributions.json 示例（首次启动自动生成）：
     可在 weapon_distributions/ 里改成穿刺/斩击等；tooltip 同样复用
     武器分布段。
   - 焦土附件（部件）伤害：独立在 attachment_distributions.json 配置，
-    melee / ranged 两个列表；每个附件有 damage（本模组额外增加的
-    伤害，0=不参与）和 damage_distribution（该附加伤害的类型分布）。
-    每个附件单独成段，只影响自己的伤害，不改变枪/弹药/其他附件。
+    melee / ranged 两个列表；每个附件有 damage（该部件从枪总伤害中
+    拆出的伤害份额，总伤害不变；0=不参与）和 damage_distribution
+    （该部件段内的类型比例，会归一化）。各附件独立成段，只占自己的
+    份额，其余按枪/弹药原分布；总面板之和不变，只是分布细化。
     启动/reload 自动扫描所有焦土附件：刺刀 melee 默认 damage=焦土
     刺刀自身附加伤害、piercing 100%；其他附件在 melee/ranged 两个
     列表都生成空条目，手动填写后生效。
