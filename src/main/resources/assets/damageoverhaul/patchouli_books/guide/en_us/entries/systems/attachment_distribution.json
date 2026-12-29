@@ -1,0 +1,19 @@
+{
+  "name": "Attachment Damage Distribution",
+  "icon": "minecraft:smithing_table",
+  "category": "damageoverhaul:systems",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l:damageoverhaul:config/config_overview)attachment_distributions.json$() configures attachment damage types separately for Scorched Guns GunItems.$(br2)Two lists:$(br)· $(bold)melee$() — melee (stock/bayonet)$(br)· $(bold)ranged$() — ranged (barrel/stock/magazine/etc.)$(br2)Each attachment entry:$(br)· $(bold)damage$() — extra damage added by this mod (0 = disabled)$(br)· $(bold)damage_distribution$() — damage type distribution of that extra damage$(br2)Each attachment is an independent damage section: it only affects its own damage, never the gun/ammo/other attachments."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(2)Auto-scan$()$(br)Startup/reload walks the registry and fills every Scorched Guns attachment into both lists:$(br)· Bayonets in melee default to damage = the bayonet's own additional damage and Piercing 100%$(br)· Other attachments get damage=0 empty entries (inactive) for manual editing$(br2)$(2)Example$()$(br)$(n){ \"melee\": { \"scguns:iron_bayonet\": { \"damage\": 10, \"damage_distribution\": { \"piercing\": 1.0 } } } }$()$(br2)Run $(6)/damageoverhaul reload$() after editing."
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(2)Resolution$()$(br)The gun's existing damage (gun/ammo distribution) resolves normally. Every installed attachment with damage>0 adds damage×damage_distribution to its types, then shares the same attack-side bonuses (charms/potions/weapon scaling) and resistance chain.$(br2)Melee uses the melee list; ranged uses the ranged list. Attachments are read from the gun's NBT Attachments (Scope/Barrel/Stock/Under_Barrel/Magazine), only for Scorched Guns GunItems."
+    }
+  ]
+}

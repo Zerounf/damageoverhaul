@@ -687,12 +687,26 @@ public class DamageHandler {
         //   攻击端：source 是玩家 → 遍历其饰品，按 damage_type 取最高增伤比例，乘入 typeDamage
         //   防御端：target 是玩家 → 遍历其饰品，返回各类型的最高抗性，按类型独立减免（仅对配置的类型生效）
         net.minecraft.world.entity.Entity sourceEntity = event.getSource().getEntity();
+        net.minecraft.world.entity.Entity directEntity = event.getSource().getDirectEntity();
+        boolean isRanged = sourceEntity != null && directEntity != null && sourceEntity != directEntity;
+        // 焦土附件额外伤害段：近战走 melee 列表、远程走 ranged 列表；只对焦土枪生效
+        ItemStack attachmentGun = (directEntity != null) ? AmmoCompat.getFiredWeapon(directEntity) : ItemStack.EMPTY;
+        if ((attachmentGun == null || attachmentGun.isEmpty()) && sourceEntity instanceof LivingEntity attachmentShooter) {
+            attachmentGun = attachmentShooter.getMainHandItem();
+        }
+        final Map<String, Float> attachmentDamage = (ConfigLoader.isAttachmentEnabled()
+                && attachmentGun != null && !attachmentGun.isEmpty())
+                ? ConfigLoader.getAttachmentDamageBonus(attachmentGun, isRanged)
+                : java.util.Collections.emptyMap();
+        final java.util.Set<String> allTypes = new java.util.LinkedHashSet<>(damage.keySet());
+        allTypes.addAll(attachmentDamage.keySet());
+
         // 三元 + final 单次赋值，使下方 hotLog lambda 能安全捕获（effectively final）
         final java.util.Map<String, Float> attackBonuses = (sourceEntity instanceof net.minecraft.world.entity.player.Player attackerPlayer)
-                ? CharmEffectHandler.getAttackBonuses(attackerPlayer, damage.keySet())
+                ? CharmEffectHandler.getAttackBonuses(attackerPlayer, allTypes)
                 : java.util.Collections.emptyMap();
         final java.util.Map<String, Float> charmResistances = (target instanceof net.minecraft.world.entity.player.Player defenderPlayer)
-                ? CharmEffectHandler.getDefenseResistances(defenderPlayer, damage.keySet())
+                ? CharmEffectHandler.getDefenseResistances(defenderPlayer, allTypes)
                 : java.util.Collections.<String, Float>emptyMap();
 
         // 药水效果（mob_effects_config.json 驱动，N类型×4效果）：
@@ -756,20 +770,22 @@ public class DamageHandler {
         }
 
         hotLog(() -> "[DamageCalc] 目标=" + targetId + " 原伤害=" + original + ", 输入分布=" + formatDist(damage) +
+                ", 附件额外伤害=" + attachmentDamage +
                 ", 攻击饰品加成=" + attackBonuses + ", 饰品类型抗性=" + charmResistances +
                 ", 药水增伤=" + potionDamageMods + ", 药水抗性修正=" + potionResistMods +
                 ", 武器补正=" + weaponScalingBonuses + ", 盔甲补正系数=" + armorScalingFactors);
 
         // 各类型最终值（本模组全部自定义减伤之后、作用于原版护甲之前），供武器格挡逐类型处理
         Map<String, Float> typeValues = new LinkedHashMap<>();
-        for (Map.Entry<String, Float> entry : damage.entrySet()) {
-            String type = entry.getKey();
-            float ratio = entry.getValue();
+        for (String type : allTypes) {
+            float ratio = damage.getOrDefault(type, 0f);
+            float attachmentBonus = attachmentDamage.getOrDefault(type, 0f);
             // 饰品攻击加成 + 药水伤害增减 + 武器能力补正：本类型按合并乘区提升（修正可为负，clamp 防负系数）
             float attackBonus = attackBonuses.getOrDefault(type, 0f);
             float potionBonus = potionDamageMods.getOrDefault(type, 0f);
             float weaponScaling = weaponScalingBonuses.getOrDefault(type, 0f);
-            float typeDamage = original * ratio * Math.max(0f, 1 + attackBonus + potionBonus + weaponScaling);
+            // 焦土附件额外伤害段：独立按附件自己的分布加入，再走同一攻击乘区/抗性链
+            float typeDamage = (original * ratio + attachmentBonus) * Math.max(0f, 1 + attackBonus + potionBonus + weaponScaling);
 
             // 阶段1：生物自带抗性减免
             float baseResist = (baseResistance == null) ? 0 : baseResistance.modifiers.getOrDefault(type, 0f);

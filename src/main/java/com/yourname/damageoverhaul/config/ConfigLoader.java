@@ -6,6 +6,7 @@ import com.yourname.damageoverhaul.DamageOverhaulMod;
 import com.yourname.damageoverhaul.registry.ModEnchantments;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
@@ -75,6 +76,8 @@ public class ConfigLoader {
     private static final Path IMPACT_EFFECTS_FILE = CONFIG_PATH.resolve("impact_effects.json");
     /** 弹药伤害分布（TACZ AmmoId / 焦土弹药物品 ID；枪械模组专用，优先于武器/射弹分布） */
     private static final Path AMMO_DIST_FILE = CONFIG_PATH.resolve("ammo_distributions.json");
+    /** 附件（部件）伤害分布（焦土 gun 附件：melee / ranged 两个独立列表） */
+    private static final Path ATTACHMENT_DIST_FILE = CONFIG_PATH.resolve("attachment_distributions.json");
     /** 武器格挡配置（全局开关 + 每件武器/盾牌的各类型减伤率与转精力伤害比例） */
     private static final Path WEAPON_BLOCKING_FILE = CONFIG_PATH.resolve("weapon_blocking.json");
     /** 精力条配置（上限/回复/破防冷却/是否使用 ParCool 精力） */
@@ -129,6 +132,25 @@ public class ConfigLoader {
     private static boolean ammoEnabled = true;
     /** 首次遇到未知弹药时自动写入配置（默认穿刺100%） */
     private static boolean autoLearnAmmo = true;
+
+    // ========== 附件（部件）伤害分布（attachment_distributions.json） ==========
+    // 焦土（Scorched Guns）的 GunItem 可装 Scope/Barrel/Stock/Under_Barrel/Magazine 五个槽位附件。
+    // 每个附件是独立的额外伤害段：damage（额外伤害）+ damage_distribution（类型），
+    // 不影响枪本体/弹药/其他附件的伤害分布。melee / ranged 两个列表分别作用于近战与远程。
+    private static final Map<ResourceLocation, AttachmentDist> ATTACHMENT_MELEE = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, AttachmentDist> ATTACHMENT_RANGED = new LinkedHashMap<>();
+    private static boolean attachmentEnabled = true;
+    private static final String[] ATTACHMENT_SLOT_KEYS = {"Scope", "Barrel", "Stock", "Under_Barrel", "Magazine"};
+    private static final int ATTACHMENT_SCHEMA = 1;
+
+    public static class AttachmentDist {
+        public float damage;
+        public Map<String, Float> distribution;
+        public AttachmentDist(float damage, Map<String, Float> distribution) {
+            this.damage = damage;
+            this.distribution = distribution;
+        }
+    }
 
     /** 射弹配置：伤害分布 + 是否遵循默认伤害来源 */
     public static class ProjectileConfig {
@@ -947,6 +969,7 @@ public class ConfigLoader {
         loadOrCreateArmorConfig();
         loadOrCreateRangedConfig();
         loadOrCreateAmmoConfig();
+        loadOrCreateAttachmentConfig();
         loadOrCreateMechanicsConfig();
         loadOrCreateManaRepairConfig();
         loadOrCreateProjectileStrikeConfig();
@@ -2546,6 +2569,223 @@ public class ConfigLoader {
 
     public static Map<String, Float> getAmmoFallbackSnapshot() {
         return Collections.unmodifiableMap(new LinkedHashMap<>(AMMO_FALLBACK));
+    }
+
+    // ======================== 附件（部件）伤害分布（attachment_distributions.json） ========================
+    // 焦土 GunItem 的 5 个附件槽（Scope/Barrel/Stock/Under_Barrel/Magazine）里的每个附件，
+    // 按 melee / ranged 两个列表独立配置 damage（本模组额外增加的伤害）与 damage_distribution（类型）。
+    // 每个附件是独立的伤害段，不影响枪本体/弹药/其他附件的分布。
+
+    private static void loadOrCreateAttachmentConfig() {
+        try {
+            if (!Files.exists(CONFIG_PATH)) Files.createDirectories(CONFIG_PATH);
+            if (!Files.exists(ATTACHMENT_DIST_FILE)) {
+                ATTACHMENT_MELEE.clear();
+                ATTACHMENT_RANGED.clear();
+                attachmentEnabled = true;
+                scanRegistryForAttachmentItems();
+                saveAttachmentConfig();
+                DamageOverhaulMod.LOGGER.info("Generated default attachment distribution config: {} ({} melee / {} ranged)",
+                        ATTACHMENT_DIST_FILE, ATTACHMENT_MELEE.size(), ATTACHMENT_RANGED.size());
+                return;
+            }
+
+            try (Reader reader = new InputStreamReader(Files.newInputStream(ATTACHMENT_DIST_FILE), StandardCharsets.UTF_8)) {
+                JsonObject root = JsonParser.parseReader(reader).getAsJsonObject();
+                boolean needUpdate = false;
+                if (!root.has("_schema_version")) {
+                    needUpdate = true;
+                } else if (root.get("_schema_version").getAsInt() < ATTACHMENT_SCHEMA) {
+                    logMigration("attachment_distributions.json: schema " + root.get("_schema_version").getAsInt() + " → " + ATTACHMENT_SCHEMA);
+                    needUpdate = true;
+                }
+                if (!root.has("enabled")) needUpdate = true;
+                if (!root.has("melee")) needUpdate = true;
+                if (!root.has("ranged")) needUpdate = true;
+
+                attachmentEnabled = !root.has("enabled") || root.get("enabled").getAsBoolean();
+                ATTACHMENT_MELEE.clear();
+                ATTACHMENT_RANGED.clear();
+                readAttachmentTable(root, "melee", ATTACHMENT_MELEE);
+                readAttachmentTable(root, "ranged", ATTACHMENT_RANGED);
+
+                if (scanRegistryForAttachmentItems()) needUpdate = true;
+                if (needUpdate) {
+                    backupBeforeSave(ATTACHMENT_DIST_FILE, "attachment distribution migration");
+                    saveAttachmentConfig();
+                }
+                DamageOverhaulMod.LOGGER.info("Loaded attachment distributions: melee={}, ranged={}, enabled={}",
+                        ATTACHMENT_MELEE.size(), ATTACHMENT_RANGED.size(), attachmentEnabled);
+            }
+        } catch (Exception e) {
+            DamageOverhaulMod.LOGGER.error("Failed to load attachment_distributions", e);
+            ATTACHMENT_MELEE.clear();
+            ATTACHMENT_RANGED.clear();
+        }
+    }
+
+    private static void readAttachmentTable(JsonObject root, String key, Map<ResourceLocation, AttachmentDist> target) {
+        if (!root.has(key) || !root.get(key).isJsonObject()) return;
+        for (Map.Entry<String, JsonElement> e : root.getAsJsonObject(key).entrySet()) {
+            if (!e.getValue().isJsonObject()) continue;
+            try {
+                ResourceLocation id = new ResourceLocation(e.getKey());
+                JsonObject obj = e.getValue().getAsJsonObject();
+                float damage = obj.has("damage") ? obj.get("damage").getAsFloat() : 0f;
+                Map<String, Float> dist = new LinkedHashMap<>();
+                JsonObject d = obj.has("damage_distribution") && obj.get("damage_distribution").isJsonObject()
+                        ? obj.getAsJsonObject("damage_distribution") : new JsonObject();
+                for (String type : damageTypes) {
+                    dist.put(type, d.has(type) ? d.get(type).getAsFloat() : 0f);
+                }
+                target.put(id, new AttachmentDist(damage, dist));
+            } catch (Exception ignored) {
+                logMigration("attachment_distributions.json: " + key + " 中非法条目 '" + e.getKey() + "'，已忽略");
+            }
+        }
+    }
+
+    private static void saveAttachmentConfig() {
+        JsonObject root = new JsonObject();
+        root.addProperty("_schema_version", ATTACHMENT_SCHEMA);
+        root.addProperty("_comment",
+                "焦土 GunItem 附件伤害分布。melee=近战附加段，ranged=远程附加段。"
+                + "每个附件独立：damage=本模组额外增加的伤害（0=不参与），damage_distribution=该附加伤害的类型分布。"
+                + "不影响枪本体/弹药/其他附件的分布。启动/reload 会自动扫描所有焦土附件并补全条目。");
+        root.addProperty("enabled", attachmentEnabled);
+        root.add("melee", attachmentTableJson(ATTACHMENT_MELEE));
+        root.add("ranged", attachmentTableJson(ATTACHMENT_RANGED));
+        try (Writer writer = new OutputStreamWriter(Files.newOutputStream(ATTACHMENT_DIST_FILE), StandardCharsets.UTF_8)) {
+            GSON.toJson(root, writer);
+        } catch (IOException e) {
+            DamageOverhaulMod.LOGGER.error("Failed to save attachment_distributions", e);
+        }
+    }
+
+    private static JsonObject attachmentTableJson(Map<ResourceLocation, AttachmentDist> table) {
+        JsonObject out = new JsonObject();
+        for (Map.Entry<ResourceLocation, AttachmentDist> e : table.entrySet()) {
+            AttachmentDist d = e.getValue();
+            JsonObject obj = new JsonObject();
+            obj.addProperty("damage", d.damage);
+            JsonObject dist = new JsonObject();
+            for (String type : damageTypes) {
+                dist.addProperty(type, d.distribution == null ? 0f : d.distribution.getOrDefault(type, 0f));
+            }
+            obj.add("damage_distribution", dist);
+            out.add(e.getKey().toString(), obj);
+        }
+        return out;
+    }
+
+    private static Map<String, Float> zeroAttachmentRow() {
+        Map<String, Float> row = new LinkedHashMap<>();
+        for (String type : damageTypes) row.put(type, 0f);
+        return row;
+    }
+
+    private static Map<String, Float> piercingAttachmentRow() {
+        Map<String, Float> row = zeroAttachmentRow();
+        if (damageTypes.contains("piercing")) row.put("piercing", 1.0f);
+        return row;
+    }
+
+    /**
+     * 启动 / reload 时遍历物品注册表，扫描所有焦土附件：
+     *   - 刺刀（BayonetItem）：melee 默认 damage=焦土刺刀自身附加伤害，piercing 100%；
+     *   - 其他附件：melee/ranged 都生成 damage=0、全 0 分布的空条目（默认不参与）。
+     * 已有用户配置不覆盖（只补缺失）。
+     */
+    private static boolean scanRegistryForAttachmentItems() {
+        int added = 0;
+        for (Item item : BuiltInRegistries.ITEM) {
+            if (!isScorchedGunsAttachment(item)) continue;
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
+            if (id == null) continue;
+            boolean bayonet = isScorchedGunsBayonet(item);
+            if (!ATTACHMENT_MELEE.containsKey(id)) {
+                float dmg = bayonet ? getScorchedGunsBayonetDamage(item) : 0f;
+                ATTACHMENT_MELEE.put(id, new AttachmentDist(dmg, bayonet ? piercingAttachmentRow() : zeroAttachmentRow()));
+                logMigration("attachment_distributions.json: melee 扫描收录附件 " + id + (bayonet ? "（刺刀默认 piercing 100%，damage=" + dmg + "）" : "（空条目，不参与）"));
+                added++;
+            }
+            if (!ATTACHMENT_RANGED.containsKey(id)) {
+                ATTACHMENT_RANGED.put(id, new AttachmentDist(0f, zeroAttachmentRow()));
+                logMigration("attachment_distributions.json: ranged 扫描收录附件 " + id + "（空条目，不参与）");
+                added++;
+            }
+        }
+        if (added > 0) DamageOverhaulMod.LOGGER.info("[AttachmentScan] 注册表扫描补全 {} 条附件分布（melee/ranged）", added);
+        return added > 0;
+    }
+
+    /** 是否为焦土（Scorched Guns）附件物品：实现 top.ribs.scguns.item.attachment.IAttachment 的物品。 */
+    private static boolean isScorchedGunsAttachment(Item item) {
+        for (Class<?> k = item.getClass(); k != null; k = k.getSuperclass()) {
+            for (Class<?> iface : k.getInterfaces()) {
+                if ("top.ribs.scguns.item.attachment.IAttachment".equals(iface.getName())) return true;
+            }
+        }
+        return false;
+    }
+
+    /** 是否焦土刺刀物品（BayonetItem 及其子类）。 */
+    private static boolean isScorchedGunsBayonet(Item item) {
+        for (Class<?> k = item.getClass(); k != null; k = k.getSuperclass()) {
+            if ("top.ribs.scguns.item.BayonetItem".equals(k.getName())) return true;
+        }
+        return false;
+    }
+
+    /** 读取焦土刺刀自身附加伤害（BayonetItem#getAdditionalDamage，兜底 getDamage，再兜底 0）。 */
+    private static float getScorchedGunsBayonetDamage(Item item) {
+        try {
+            java.lang.reflect.Method m = item.getClass().getMethod("getAdditionalDamage");
+            Object v = m.invoke(item);
+            if (v instanceof Number n) return n.floatValue();
+        } catch (Throwable ignored) {
+            // 旧版本/不同签名：回退 getDamage
+        }
+        try {
+            java.lang.reflect.Method m = item.getClass().getMethod("getDamage");
+            Object v = m.invoke(item);
+            if (v instanceof Number n) return n.floatValue();
+        } catch (Throwable ignored) {
+        }
+        return 0f;
+    }
+
+    public static boolean isAttachmentEnabled() { return attachmentEnabled; }
+
+    /**
+     * 计算枪上已装附件提供的额外伤害（类型 → 伤害）。
+     * 只对焦土 GunItem 生效；读取 NBT Attachments（Scope/Barrel/Stock/Under_Barrel/Magazine），
+     * 按 ranged 选择 attachment_distributions.json 的 melee / ranged 列表。
+     * 每个附件独立：extra = damage × distribution[type]，多个附件按类型累加。
+     */
+    public static Map<String, Float> getAttachmentDamageBonus(ItemStack gun, boolean ranged) {
+        Map<String, Float> bonus = new HashMap<>();
+        if (!attachmentEnabled || gun == null || gun.isEmpty()) return bonus;
+        if (!isScorchedGunsGun(gun.getItem())) return bonus;
+        CompoundTag root = gun.getTag();
+        if (root == null || !root.contains("Attachments")) return bonus;
+        CompoundTag atts = root.getCompound("Attachments");
+        if (atts.isEmpty()) return bonus;
+        Map<ResourceLocation, AttachmentDist> table = ranged ? ATTACHMENT_RANGED : ATTACHMENT_MELEE;
+        for (String slotKey : ATTACHMENT_SLOT_KEYS) {
+            if (!atts.contains(slotKey)) continue;
+            ItemStack st = ItemStack.of(atts.getCompound(slotKey));
+            if (st.isEmpty()) continue;
+            ResourceLocation id = BuiltInRegistries.ITEM.getKey(st.getItem());
+            if (id == null) continue;
+            AttachmentDist d = table.get(id);
+            if (d == null || d.damage <= 0f || d.distribution == null || d.distribution.isEmpty()) continue;
+            for (Map.Entry<String, Float> e : d.distribution.entrySet()) {
+                if (e.getValue() == null || e.getValue() == 0f) continue;
+                bonus.merge(e.getKey(), d.damage * e.getValue(), Float::sum);
+            }
+        }
+        return bonus;
     }
 
     // ======================== 弹开机制配置 ========================
