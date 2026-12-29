@@ -1,0 +1,19 @@
+{
+  "name": "附件（部件）伤害分布",
+  "icon": "minecraft:smithing_table",
+  "category": "damageoverhaul:systems",
+  "pages": [
+    {
+      "type": "patchouli:text",
+      "text": "$(l:damageoverhaul:config/config_overview)attachment_distributions.json$() 单独配置附件（部件）的伤害类型，用于焦土（Scorched Guns）的 GunItem。$(br2)分为两个列表：$(br)· $(bold)melee$() — 近战（枪托/刺刀）$(br)· $(bold)ranged$() — 远程（枪管/枪托/弹匣等）$(br2)每个附件条目：$(br)· $(bold)damage$() — 本模组额外增加的伤害（0=不参与）$(br)· $(bold)damage_distribution$() — 该额外伤害的类型分布$(br2)每个附件是独立伤害段：只影响该附件自己的伤害，不改变枪本体/弹药/其他附件的分布。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(2)自动扫描$()$(br)启动/reload 会遍历注册表，把所有焦土附件补入 melee/ranged 两个列表：$(br)· 刺刀（BayonetItem）在 melee 默认 damage=焦土刺刀自身附加伤害、piercing 100%$(br)· 其他附件生成 damage=0 的空条目（默认不参与），可手动填$(br2)$(2)示例$()$(br)$(n){ \"melee\": { \"scguns:iron_bayonet\": { \"damage\": 10, \"damage_distribution\": { \"piercing\": 1.0 } } } }$()$(br2)修改后执行 $(6)/damageoverhaul reload$()。"
+    },
+    {
+      "type": "patchouli:text",
+      "text": "$(2)结算$()$(br)枪已有的伤害（枪本体/弹药分布）照原分布结算；每个已装且配置了 damage>0 的附件，额外把 damage×damage_distribution 加到对应类型，再一起走攻击端加成（饰品/药水/武器补正）和抗性链。$(br2)近战走 melee 列表；远程走 ranged 列表。附件通过枪的 NBT Attachments（Scope/Barrel/Stock/Under_Barrel/Magazine）读取，只对焦土 GunItem 生效。"
+    }
+  ]
+}
