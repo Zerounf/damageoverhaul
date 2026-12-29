@@ -9,7 +9,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(2)优先级$()$(br)1. 物品 NBT 中的自定义分布（最高）$(br)2. 配置文件按物品 ID 匹配$(br)3. 默认表（剑/斧/镐/铲/锄按类型预设）$(br2)$(2) tooltip$()$(br)武器 tooltip 实时显示分布数值与占比；物品无攻击力属性时（如枪械），自动解析其他模组 tooltip 中标注的伤害数字作为基数，解析失败则仅显示百分比。"
+      "text": "$(2)优先级$()$(br)1. 物品 NBT 中的自定义分布（最高）$(br)2. 配置文件按物品 ID 匹配$(br)3. 默认表（剑/斧/镐/铲/锄按类型预设）$(br2)$(2) tooltip$()$(br)武器 tooltip 实时显示分布数值与占比；物品无攻击力属性时（如枪械），自动解析其他模组 tooltip 中标注的伤害数字作为基数，解析失败则仅显示百分比。$(br2)$(2)焦土枪械的近战$()$(br)焦土（Scorched Guns）的枪远战走 ammo_distributions.json；近战（枪托/刺刀，原版 player_attack）复用本文件的 damage_distribution。启动/reload 会全量扫描所有焦土 GunItem 生成默认条目（钝击 100%），可在 weapon_distributions/ 中改成穿刺/斩击等；tooltip 同样复用武器分布段。"
     }
   ]
 }

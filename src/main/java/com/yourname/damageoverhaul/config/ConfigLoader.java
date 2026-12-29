@@ -1776,6 +1776,14 @@ public class ConfigLoader {
         ResourceLocation id = BuiltInRegistries.ITEM.getKey(item);
         if (id == null) return null;
 
+        // 焦土（Scorched Guns）的枪：远程走弹药分布，近战（枪托/刺刀）复用 weapon_distributions。
+        // GunItem 没有原版 ATTACK_DAMAGE 属性，因此在这里显式收录；默认钝击 100%。
+        if (isScorchedGunsGun(item)) {
+            Map<String, Float> dist = new HashMap<>();
+            dist.put("blunt", 1.0f);
+            return dist;
+        }
+
         boolean isTraditionalWeapon = item instanceof SwordItem || item instanceof AxeItem ||
                 item instanceof BowItem || item instanceof CrossbowItem ||
                 item instanceof TridentItem || item instanceof PickaxeItem ||
@@ -1820,6 +1828,14 @@ public class ConfigLoader {
             dist.put("slashing", 1.0f);
         }
         return dist;
+    }
+
+    /** 是否为焦土（Scorched Guns）的枪：GunItem 及其子类（AnimatedGunItem 等）。 */
+    private static boolean isScorchedGunsGun(Item item) {
+        for (Class<?> k = item.getClass(); k != null; k = k.getSuperclass()) {
+            if ("top.ribs.scguns.item.GunItem".equals(k.getName())) return true;
+        }
+        return false;
     }
 
     /** 获取物品的攻击伤害属性值（仅 ATTACK_DAMAGE 修饰符的值，不含玩家基础 1.0） */
