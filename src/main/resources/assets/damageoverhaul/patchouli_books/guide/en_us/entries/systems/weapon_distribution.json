@@ -9,7 +9,7 @@
     },
     {
       "type": "patchouli:text",
-      "text": "$(2)Priority$()$(br)1. Item NBT custom distribution$(br)2. Config by item ID$(br)3. Defaults (swords/axes/tools)$()$(br2)Tooltips show values x percentages. Weapons without attack damage (guns) parse the damage number from other mods' tooltips."
+      "text": "$(2)Priority$()$(br)1. Item NBT custom distribution$(br)2. Config by item ID$(br)3. Defaults (swords/axes/tools)$()$(br2)Tooltips show values x percentages. Weapons without attack damage (guns) parse the damage number from other mods' tooltips.$(br2)$(2)Scorched Guns melee$()$(br)Scorched Guns ranged attacks use ammo_distributions.json; their melee (stock/bayonet, vanilla player_attack) reuses this file's damage_distribution. Startup/reload scans every Scorched Guns GunItem and adds a default entry (Blunt 100%), editable in weapon_distributions/; the tooltip reuses the weapon distribution section."
     }
   ]
 }
